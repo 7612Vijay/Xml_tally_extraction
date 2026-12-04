@@ -1,0 +1,26 @@
+
+name: Deploy FastAPI to GCP VM
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to GCP VM
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USERNAME }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          script: |
+            cd /home/amruthss06/fastapi-app
+            git pull --ff-only origin main
+            ./venv/bin/pip install -r requirements.txt
+            sudo systemctl restart fastapi
+            sudo systemctl is-active fastapi
