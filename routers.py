@@ -147,3 +147,8 @@ def stock_endpoint(
     """Start stock extraction. Returns job_id immediately."""
     job_id = run_stock(source, file_name)
     return {"job_id": job_id, "status": "running"}
+
+
+@app.get("/")
+def home():
+    return {"status": "success", "message": "Tally API is running"}
