@@ -18,6 +18,8 @@ jobs:
           host: ${{ secrets.VM_HOST }}
           username: ${{ secrets.VM_USERNAME }}
           key: ${{ secrets.VM_SSH_KEY }}
+          port: 22
+          script_stop: true
           script: |
             cd /home/amruthss06/fastapi-app
             git pull --ff-only origin main
