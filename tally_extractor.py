@@ -324,8 +324,14 @@ def _save_to_db(df: pd.DataFrame, table_name: str):
     engine = _get_engine()
     df.to_sql(table_name, engine, if_exists="replace", index=False)
 
+import numpy as np
+
 def _safe_records(df: pd.DataFrame) -> list:
-    return df.where(pd.notnull(df), None).to_dict(orient="records")
+    if df is None or df.empty:
+        return []
+    df = df.replace([np.inf, -np.inf], np.nan)
+    df = df.astype(object).where(pd.notnull(df), None)
+    return df.to_dict(orient="records")
 
 
 def _release_voucher(voucher):
