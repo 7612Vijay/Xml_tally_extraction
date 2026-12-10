@@ -151,4 +151,4 @@ def stock_endpoint(
 
 @app.get("/")
 def home():
-    return {"status": "success", "message": "Tally API is running"}
+    return {"status": "success", "message": "india is my country"}
