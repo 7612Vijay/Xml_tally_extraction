@@ -9,12 +9,16 @@ from tally_extractor import (
     BUCKET_NAME, list_gcs_folders ,list_files_to_delete, delete_files_by_prefix,  
 )
 
+
+from fastapi import FastAPI, Security
+from auth import require_api_key
+
 app = FastAPI(
     title="Tally XML Extractor API",
-    description="Reads Tally XML exports from GCS. Heavy jobs run in background — poll /jobs/{job_id} for result.",
+    description="Tally XML Extraction API",
     version="3.0.0",
+    dependencies=[Security(require_api_key)]
 )
-
 @app.get("/files/to_delete", tags=["files"])
 def list_files_to_delete_endpoint(
     prefix: str = Query(..., description="Folder prefix e.g. uploads_xml/"),
