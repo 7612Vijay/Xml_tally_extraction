@@ -12,13 +12,21 @@ from tally_extractor import (
 
 from fastapi import FastAPI, Security
 from auth import require_api_key
-
+from fastapi.middleware.cors import CORSMiddleware
 app = FastAPI(
     title="Tally XML Extractor API",
     description="Tally XML Extraction API",
     version="3.0.0",
     dependencies=[Security(require_api_key)]
 )
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 @app.get("/files/to_delete", tags=["files"])
 def list_files_to_delete_endpoint(
     prefix: str = Query(..., description="Folder prefix e.g. uploads_xml/"),
