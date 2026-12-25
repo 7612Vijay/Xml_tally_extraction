@@ -6,7 +6,7 @@ from tally_extractor import (
     run_tds, run_bills, run_stock,
     get_job, get_all_jobs,
     list_gcs_files, upload_from_request,
-    BUCKET_NAME, list_gcs_folders ,list_files_to_delete, delete_files_by_prefix,  
+    BUCKET_NAME, list_gcs_folders ,list_files_to_delete, delete_files_by_prefix, create_upload_session
 )
 
 
@@ -90,7 +90,25 @@ async def upload_gcs_file(
     gcs_uri = await upload_from_request(file, destination_blob_name)
     return {"gcs_uri": gcs_uri}
 
+from fastapi import Request   # add this to the imports at the top of main.py
 
+@app.post("/upload_url", tags=["files"])
+def upload_url_endpoint(
+    request: Request,
+    blob_name: str = Query(..., description="e.g. uploads_xml/DayBook.xml"),
+    origin: Optional[str] = Query(None, description="Website doing the upload. Leave empty to allow the calling site."),
+):
+    """Get a resumable upload link for large files. Works for any website (domain)."""
+    if not blob_name.startswith("uploads_xml/") or blob_name == "uploads_xml/":
+        raise HTTPException(status_code=400, detail="Path must start with uploads_xml/ and include a file name")
+
+    # Any domain allowed: use the site passed in, or else the site making the request
+    origin = origin or request.headers.get("origin")
+
+    try:
+        return create_upload_session(blob_name, origin)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not create upload URL: {type(e)._name_}: {e}")
 # ── Extraction endpoints ───────────────────────────────────────────────────────
 
 @app.get("/extract/brs", tags=["extraction"])
