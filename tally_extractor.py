@@ -176,7 +176,21 @@ def list_gcs_files(bucket_name: str, prefix: Optional[str] = None) -> list:
     bucket = client.bucket(bucket_name)
     blobs  = bucket.list_blobs(prefix=prefix)
     return [f"gs://{bucket_name}/{blob.name}" for blob in blobs]
-
+    
+def create_upload_session(blob_name: str, origin: Optional[str] = None) -> dict:
+    """
+    Creates a GCS resumable upload link for large files (1 GB+).
+    The browser uploads the file straight to GCS with this link.
+    origin = the website doing the upload (e.g. https://isc.gbusiness.ai).
+    Without it GCS sends no CORS headers and the browser blocks the upload.
+    """
+    client = gcs_storage.Client()
+    blob   = client.bucket(BUCKET_NAME).blob(blob_name)
+    upload_url = blob.create_resumable_upload_session(
+        content_type="application/xml",
+        origin=origin,
+    )
+    return {"upload_url": upload_url, "gcs_uri": f"gs://{BUCKET_NAME}/{blob_name}"}
 
 def list_gcs_folders(bucket_name: str, prefix: str = ""):
     client = gcs_storage.Client()
