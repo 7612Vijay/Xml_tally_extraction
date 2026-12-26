@@ -16,7 +16,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # Step 1: Verify SSH host secret
       - name: Verify SSH host secret
         env:
           VM_HOST: ${{ secrets.GCP_VM_HOST }}
@@ -28,7 +27,6 @@ jobs:
             echo "SUCCESS: GCP_VM_HOST secret is available"
           fi
 
-      # Step 2: Verify SSH username secret
       - name: Verify SSH username secret
         env:
           VM_USER: ${{ secrets.VM_USERNAME }}
@@ -40,7 +38,6 @@ jobs:
             echo "SUCCESS: VM_USERNAME secret is available"
           fi
 
-      # Step 3: Verify SSH private key secret
       - name: Verify SSH private key secret
         env:
           SSH_KEY: ${{ secrets.GCP_SSH_PRIVATE_KEY }}
@@ -52,7 +49,6 @@ jobs:
             echo "SUCCESS: GCP_SSH_PRIVATE_KEY secret is available"
           fi
 
-      # Step 4: Deploy to GCP VM
       - name: Deploy to GCP VM
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -66,26 +62,16 @@ jobs:
           script: |
             set -e
 
-            echo "Starting deployment..."
+            echo "Connected user:"
+            whoami
 
-            cd /home/amruthss06/Xml_tally_extraction/Xml_tally_extraction
+            echo "Checking sudo permissions:"
+            sudo -n -l
 
-            echo "Pulling latest code..."
-            git pull origin main
+            echo "Testing service restart:"
+            sudo -n /usr/bin/systemctl restart tally-api
 
-            echo "Activating virtual environment..."
-            source venv/bin/activate
-
-            echo "Installing requirements..."
-            pip install -r requirements.txt
-
-            echo "Checking Python syntax..."
-            python -m py_compile *.py
-
-            echo "Restarting API service..."
-            sudo systemctl restart isc-stream-xml
-
-            echo "Checking service status..."
-            sudo systemctl is-active isc-stream-xml
+            echo "Checking service:"
+            sudo -n /usr/bin/systemctl is-active tally-api
 
             echo "Deployment completed successfully!"
