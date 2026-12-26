@@ -181,4 +181,4 @@ def stock_endpoint(
 
 @app.get("/")
 def home():
-    return {"status": "success", "message": "india is my country"}
+    return {"status": "success", "message": "Amruth is in africa"}
