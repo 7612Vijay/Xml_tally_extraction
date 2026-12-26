@@ -1,5 +1,5 @@
 
-name: Deploy Tally XML API to GCP VM
+name: Deploy FastAPI to GCP VM
 
 on:
   push:
@@ -13,33 +13,79 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Step 1: Verify SSH host secret
+      - name: Verify SSH host secret
+        env:
+          VM_HOST: ${{ secrets.GCP_VM_HOST }}
+        run: |
+          if [ -z "$VM_HOST" ]; then
+            echo "ERROR: GCP_VM_HOST secret is EMPTY or unavailable"
+            exit 1
+          else
+            echo "SUCCESS: GCP_VM_HOST secret is available"
+          fi
+
+      # Step 2: Verify SSH username secret
+      - name: Verify SSH username secret
+        env:
+          VM_USER: ${{ secrets.VM_USERNAME }}
+        run: |
+          if [ -z "$VM_USER" ]; then
+            echo "ERROR: VM_USERNAME secret is EMPTY or unavailable"
+            exit 1
+          else
+            echo "SUCCESS: VM_USERNAME secret is available"
+          fi
+
+      # Step 3: Verify SSH private key secret
+      - name: Verify SSH private key secret
+        env:
+          SSH_KEY: ${{ secrets.GCP_SSH_PRIVATE_KEY }}
+        run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo "ERROR: GCP_SSH_PRIVATE_KEY secret is EMPTY or unavailable"
+            exit 1
+          else
+            echo "SUCCESS: GCP_SSH_PRIVATE_KEY secret is available"
+          fi
+
+      # Step 4: Deploy to GCP VM
       - name: Deploy to GCP VM
         uses: appleboy/ssh-action@v1.2.0
-
         with:
           host: ${{ secrets.GCP_VM_HOST }}
-          username: ${{ secrets.GCP_VM_USER }}
+          username: ${{ secrets.VM_USERNAME }}
           key: ${{ secrets.GCP_SSH_PRIVATE_KEY }}
           port: 22
+          timeout: 30s
+          command_timeout: 10m
 
           script: |
             set -e
+
+            echo "Starting deployment..."
 
             cd /home/amruthss06/Xml_tally_extraction/Xml_tally_extraction
 
             echo "Pulling latest code..."
             git pull origin main
 
-            echo "Installing dependencies..."
-            ./venv/bin/pip install -r requirements.txt
+            echo "Activating virtual environment..."
+            source venv/bin/activate
+
+            echo "Installing requirements..."
+            pip install -r requirements.txt
 
             echo "Checking Python syntax..."
-            ./venv/bin/python -m py_compile routers.py tally_extractor.py auth.py
+            python -m py_compile *.py
 
-            echo "Restarting API..."
-            sudo systemctl restart tally-api
+            echo "Restarting API service..."
+            sudo systemctl restart isc-stream-xml
 
-            echo "Checking service..."
-            sudo systemctl is-active tally-api
+            echo "Checking service status..."
+            sudo systemctl is-active isc-stream-xml
 
-            echo "Deployment completed!"
+            echo "Deployment completed successfully!"
